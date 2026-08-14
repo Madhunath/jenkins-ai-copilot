@@ -8,15 +8,15 @@ load_dotenv()
 CONFIG_FILE = Path(__file__).parent.parent / "config.json"
 
 def get_config():
-    """Loads config, merging environment variables and config.json details."""
+    """Loads config, prioritizing environment variables (.env) over config.json."""
     config = {
-        "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
-        "jenkins_url": os.getenv("JENKINS_URL", ""),
-        "jenkins_user": os.getenv("JENKINS_USER", ""),
-        "jenkins_token": os.getenv("JENKINS_TOKEN", "")
+        "gemini_api_key": "",
+        "jenkins_url": "",
+        "jenkins_user": "",
+        "jenkins_token": ""
     }
     
-    # Override with persisted local config if it exists
+    # 1. Load persisted local config if it exists
     if CONFIG_FILE.exists():
         try:
             with open(CONFIG_FILE, "r") as f:
@@ -26,6 +26,21 @@ def get_config():
                         config[key] = local_data[key]
         except Exception as e:
             print(f"Error loading config.json: {e}")
+
+    # 2. Environment variables (.env) take HIGHEST priority if provided
+    env_gemini = os.getenv("GEMINI_API_KEY", "").strip()
+    env_url = os.getenv("JENKINS_URL", "").strip()
+    env_user = os.getenv("JENKINS_USER", "").strip()
+    env_token = os.getenv("JENKINS_TOKEN", "").strip()
+
+    if env_gemini:
+        config["gemini_api_key"] = env_gemini
+    if env_url:
+        config["jenkins_url"] = env_url
+    if env_user:
+        config["jenkins_user"] = env_user
+    if env_token:
+        config["jenkins_token"] = env_token
             
     return config
 
