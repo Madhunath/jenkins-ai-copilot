@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI DevOps Copilot - Jenkins Pipeline Generator</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Prism.js (Code Syntax Highlighting) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-groovy.min.js"></script>
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="/static/css/style.css?v=1.1.2">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <i data-lucide="cpu" class="neon-icon"></i>
+                <div class="logo-text">
+                    <h1>AI DevOps Copilot</h1>
+                    <span class="sub-logo">Jenkins Pipeline Architect</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div id="global-build-badge" style="display: none; padding: 0.2rem 0.5rem; font-size: 0.7rem; border-radius: 4px; font-weight: 600; font-family: monospace; align-items: center; gap: 0.25rem;"></div>
+                <div id="connection-badge" class="connection-badge mock">
+                    <span class="badge-dot"></span>
+                    <span id="badge-text">Mock Mode</span>
+                </div>
+                <button type="button" id="reset-state-btn" class="icon-btn" title="Reset Dashboard / Start Fresh" onclick="clearDashboardState()" style="border: 1px solid rgba(255, 23, 68, 0.2); color: var(--danger); background: rgba(255, 23, 68, 0.05); margin-right: 0.5rem; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px;">
+                    <i data-lucide="rotate-ccw" style="width: 16px; height: 16px;"></i>
+                </button>
+                <button type="button" id="settings-btn" class="icon-btn" title="Configure APIs & Credentials">
+                    <i data-lucide="settings"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <main class="app-main-grid">
+            <!-- Left Side: Wizard -->
+            <section class="wizard-panel glass-card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; width: 100%;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <i data-lucide="sparkles" class="header-icon"></i>
+                        <h2>Configure Pipeline</h2>
+                    </div>
+                    <div class="history-select-wrapper" style="display: flex; align-items: center; gap: 0.35rem;">
+                        <select id="pipeline-history-select" class="btn btn-sm secondary-btn" style="padding: 0.25rem 2rem 0.25rem 0.5rem; font-size: 0.75rem; width: auto; max-width: 140px; background-position: right 0.4rem center; border-radius: 6px; height: 30px; margin: 0;" onchange="loadHistoricalPipeline()">
+                            <option value="">-- Load Job --</option>
+                        </select>
+                        <button type="button" class="icon-btn" style="width: 30px; height: 30px; border-radius: 6px;" onclick="refreshPipelineHistory()" title="Refresh Jobs List">
+                            <i data-lucide="refresh-cw" style="width: 0.85rem; height: 0.85rem;"></i>
+                        </button>
+                        <button type="button" class="icon-btn" style="width: 30px; height: 30px; border-radius: 6px; color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.08);" onclick="confirmDeleteJob()" title="Delete Selected/Loaded Job">
+                            <i data-lucide="trash-2" style="width: 0.85rem; height: 0.85rem;"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Wizard Navigation Steps Indicator -->
+                <div class="wizard-steps-indicator">
+                    <div class="step-indicator active" data-step="1">
+                        <span class="step-num">1</span>
+                        <span class="step-title">General</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-indicator" data-step="2">
+                        <span class="step-num">2</span>
+                        <span class="step-title">Tech Stack</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-indicator" data-step="3">
+                        <span class="step-num">3</span>
+                        <span class="step-title">Deploy</span>
+                    </div>
+                </div>
+
+                <!-- Wizard Form -->
+                <form id="wizard-form" onsubmit="event.preventDefault();">
+                    <!-- Step 1: General Info -->
+                    <div class="wizard-step active" id="step-pane-1">
+                        <div class="form-group">
+                            <label for="project-name">Project Name <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <i data-lucide="folder-git" class="input-icon"></i>
+                                <input type="text" id="project-name" placeholder="e.g. ecommerce-frontend" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="repo-url">Git Repository URL <span class="required">*</span></label>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <div class="input-wrapper" style="flex: 1;">
+                                    <i data-lucide="git-pull-request" class="input-icon"></i>
+                                    <input type="url" id="repo-url" placeholder="e.g. https://github.com/myorg/repo.git" required>
+                                </div>
+                                <button type="button" class="btn primary-btn btn-sm" id="btn-scan-repo" onclick="analyzeRepository()" style="height: 38px; white-space: nowrap; font-size: 0.75rem; padding: 0.5rem 0.75rem; background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);">
+                                    <i data-lucide="cpu" style="width:14px; height:14px; margin-right:4px;"></i> Scan Repo
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="git-credentials-select">Git Credentials</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="key" class="input-icon"></i>
+                                <select id="git-credentials-select" onchange="handleCredentialsTypeChange()">
+                                    <option value="none">Public Repository (No Credentials)</option>
+                                    <!-- Dynamically populated from API -->
+                                    <option value="new">-- Store New Credentials --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Store New Credentials Form -->
+                        <div id="new-credentials-pane" style="display: none; padding: 1rem; background: rgba(255, 255, 255, 0.015); border: 1px solid var(--border-light); border-radius: 8px; margin-top: 0.5rem; flex-direction: column; gap: 0.75rem;">
+                            <div class="form-group">
+                                <label for="new-creds-id">Credentials ID <span class="required">*</span></label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="tag" class="input-icon"></i>
+                                    <input type="text" id="new-creds-id" placeholder="e.g. github-pat-creds">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="new-creds-username">Username <span class="required">*</span></label>
+                                    <div class="input-wrapper">
+                                        <i data-lucide="user" class="input-icon"></i>
+                                        <input type="text" id="new-creds-username" placeholder="e.g. git-user">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="new-creds-secret">Password / Private Key <span class="required">*</span></label>
+                                    <div class="input-wrapper">
+                                        <i data-lucide="lock" class="input-icon"></i>
+                                        <input type="password" id="new-creds-secret" placeholder="Password or Private Key">
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="help-text">Automatically uploads as SSH Username Key if secret starts with '-----BEGIN' or 'ssh-', else Username with Password.</span>
+                            <button type="button" class="btn primary-btn btn-sm" onclick="saveNewJenkinsCredentials()">
+                                <i data-lucide="save"></i> Save Credentials to Jenkins
+                            </button>
+                        </div>
+
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="git-branch">Target Git Branch</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="git-branch" class="input-icon"></i>
+                                    <input type="text" id="git-branch" value="main">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="jenkins-agent">Jenkins Execution Node</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="server" class="input-icon"></i>
+                                    <select id="jenkins-agent">
+                                        <option value="built-in">Built-in Node (built-in)</option>
+                                        <!-- Dynamically populated from API -->
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="wizard-footer">
+                            <button type="button" class="btn primary-btn next-btn" onclick="nextStep(2)">
+                                Continue <i data-lucide="arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Tech Stack -->
+                    <div class="wizard-step" id="step-pane-2">
+                        <div class="form-group">
+                            <label for="tech-stack">Technology Stack <span class="required">*</span></label>
+                            <div class="input-grid">
+                                <div class="select-card" data-value="React" data-group="stack" onclick="selectCard(this, 'tech-stack', 'React')">
+                                    <i data-lucide="code-2" class="card-icon"></i>
+                                    <span>React</span>
+                                </div>
+                                <div class="select-card" data-value="Next.js" data-group="stack" onclick="selectCard(this, 'tech-stack', 'Next.js')">
+                                    <i data-lucide="layers" class="card-icon"></i>
+                                    <span>Next.js</span>
+                                </div>
+                                <div class="select-card" data-value="Node.js" data-group="stack" onclick="selectCard(this, 'tech-stack', 'Node.js')">
+                                    <i data-lucide="blocks" class="card-icon"></i>
+                                    <span>Node.js</span>
+                                </div>
+                                <div class="select-card" data-value="Laravel" data-group="stack" onclick="selectCard(this, 'tech-stack', 'Laravel')">
+                                    <i data-lucide="globe" class="card-icon"></i>
+                                    <span>Laravel</span>
+                                </div>
+                            </div>
+                            <input type="hidden" id="tech-stack" value="" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="build-tool">Package / Build Tool <span class="required">*</span></label>
+                            <div class="input-grid">
+                                <div class="select-card" data-value="npm" data-group="tool" onclick="selectCard(this, 'build-tool', 'npm')">
+                                    <i data-lucide="package" class="card-icon"></i>
+                                    <span>npm</span>
+                                </div>
+                                <div class="select-card" data-value="pnpm" data-group="tool" onclick="selectCard(this, 'build-tool', 'pnpm')">
+                                    <i data-lucide="package" class="card-icon"></i>
+                                    <span>pnpm</span>
+                                </div>
+                                <div class="select-card" data-value="yarn" data-group="tool" onclick="selectCard(this, 'build-tool', 'yarn')">
+                                    <i data-lucide="package" class="card-icon"></i>
+                                    <span>yarn</span>
+                                </div>
+                                <div class="select-card" data-value="composer" data-group="tool" onclick="selectCard(this, 'build-tool', 'composer')">
+                                    <i data-lucide="package" class="card-icon"></i>
+                                    <span>composer</span>
+                                </div>
+                            </div>
+                            <input type="hidden" id="build-tool" value="" required>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 0.75rem;">
+                            <label>DevSecOps Security Audits (Select all that apply)</label>
+                            <div class="security-scans-checklist" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.35rem; padding: 0.5rem; background: rgba(0,0,0,0.1); border: 1px solid var(--border-light); border-radius: 6px;">
+                                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none; font-size: 0.8rem; color: var(--text-main);">
+                                    <input type="checkbox" id="sec-trivy" value="trivy" onchange="saveStateToLocalStorage()" style="width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer;">
+                                    <span>Trivy Container Scan (Vulnerability Audit)</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none; font-size: 0.8rem; color: var(--text-main);">
+                                    <input type="checkbox" id="sec-sast" value="sast" onchange="saveStateToLocalStorage()" style="width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer;">
+                                    <span>SAST & Secrets Scan (TruffleHog / Code Linter)</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none; font-size: 0.8rem; color: var(--text-main);">
+                                    <input type="checkbox" id="sec-dast" value="dast" onchange="saveStateToLocalStorage()" style="width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer;">
+                                    <span>DAST Web Scan Simulation (OWASP ZAP / API Fuzzer)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="wizard-footer">
+                            <button type="button" class="btn secondary-btn prev-btn" onclick="prevStep(1)">
+                                <i data-lucide="arrow-left"></i> Back
+                            </button>
+                            <button type="button" class="btn primary-btn next-btn" onclick="nextStep(3)">
+                                Continue <i data-lucide="arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Deployment -->
+                    <div class="wizard-step" id="step-pane-3">
+                        <div class="form-group">
+                            <label for="deployment-method">Deployment Method <span class="required">*</span></label>
+                            <div class="input-grid">
+
+                                <div class="select-card" data-value="Web Root Copy" data-group="deploy" onclick="selectCard(this, 'deployment-method', 'Web Root Copy')">
+                                    <i data-lucide="folder-output" class="card-icon"></i>
+                                    <span>Nginx/Apache Copy</span>
+                                </div>
+                                <div class="select-card" data-value="No Deployment" data-group="deploy" onclick="selectCard(this, 'deployment-method', 'No Deployment')">
+                                    <i data-lucide="ban" class="card-icon"></i>
+                                    <span>None</span>
+                                </div>
+                            </div>
+                            <input type="hidden" id="deployment-method" value="" required>
+
+                        </div>
+
+                        <!-- Target Environment Selector -->
+                        <div class="form-group" id="deployment-env-container" style="display: none; margin-top: 0.75rem;">
+                            <label for="deployment-env">Target Environment <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <i data-lucide="shield" class="input-icon"></i>
+                                <select id="deployment-env" onchange="updateResolvedPathPreview()">
+                                    <option value="dev">Development (dev)</option>
+                                    <option value="qa">Quality Assurance (qa)</option>
+                                    <option value="prod">Production (prod)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Deployment Directory Selector -->
+                        <div class="form-group" id="deployment-path-container" style="display: none; margin-top: 0.75rem;">
+                            <label for="deployment-path-select">Deployment Directory Parent Path</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="folder" class="input-icon"></i>
+                                <select id="deployment-path-select" onchange="handleDeployPathSelectChange()">
+                                    <option value="/var/www">/var/www (Linux Web Host)</option>
+                                    <option value="/opt/deployments">/opt/deployments (Linux Standard)</option>
+                                    <option value="/home/jenkins/apps">/home/jenkins/apps (User directory)</option>
+                                    <option value="C:\inetpub\wwwroot">C:\inetpub\wwwroot (Windows IIS)</option>
+                                    <option value="C:\apps">C:\apps (Windows apps)</option>
+                                    <option value="custom">-- Custom Path --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="custom-path-input-container" style="display: none; margin-top: 0.5rem; flex-direction: column;">
+                            <label for="custom-deployment-path">Specify Custom Parent Path <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <i data-lucide="edit-3" class="input-icon"></i>
+                                <input type="text" id="custom-deployment-path" placeholder="e.g. /var/www/my-custom-path" oninput="updateResolvedPathPreview()">
+                            </div>
+                        </div>
+
+                        <!-- Resolved Path Preview -->
+                        <div id="resolved-path-preview" style="display: none; font-size: 0.85rem; color: var(--primary); margin-top: 0.75rem; font-family: 'JetBrains Mono', monospace; word-break: break-all; padding: 0.5rem 0.75rem; background: rgba(0, 242, 254, 0.05); border: 1px dashed rgba(0, 242, 254, 0.2); border-radius: 6px;">
+                            Resolved Deployment Path: /var/www/dev-[repo-name]
+                        </div>
+
+                        <!-- Environment Variables Section -->
+                        <div class="form-group" style="margin-top: 1rem; border-top: 1px dashed var(--border-light); padding-top: 1rem;">
+                            <label style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <span style="font-weight: 600; font-size: 0.85rem; color: var(--text-main);">Environment Variables (Optional)</span>
+                                <button type="button" class="btn btn-sm secondary-btn" onclick="addWizardEnvRow()" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; display: flex; align-items: center; gap: 0.25rem; border-radius: 4px; height: auto;">
+                                    <i data-lucide="plus" style="width: 12px; height: 12px;"></i> Add Row
+                                </button>
+                            </label>
+                            <div id="wizard-env-vars-container" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                <!-- Key-value rows will be inserted here dynamically -->
+                            </div>
+                        </div>
+
+
+                        <!-- Alerting & Automation Section -->
+                        <div class="form-group" style="margin-top: 1rem; border-top: 1px dashed var(--border-light); padding-top: 1rem;">
+                            <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.5rem; display: block;">Alerting & Automation</label>
+                            
+                            <!-- Google Chat Webhook -->
+                            <div class="form-group" style="margin-bottom: 0.75rem;">
+                                <label for="webhook-url" style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Google Chat Webhook URL</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="bell" class="input-icon"></i>
+                                    <input type="url" id="webhook-url" placeholder="Paste Google Chat Webhook URL here..." value="https://chat.googleapis.com/v1/spaces/AAAA4exiuLY/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=1A4afIi1c7voOAK4EzckYtLvSCVDf4xQ_Bmo7haRnmU" style="font-size: 0.8rem;">
+                                </div>
+                            </div>
+                            
+                            <!-- Autonomous Self-Healing Toggle -->
+                            <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(0, 242, 254, 0.03); border: 1px solid var(--border-light); padding: 0.6rem 0.75rem; border-radius: 6px; margin-top: 0.5rem;">
+                                <input type="checkbox" id="enable-autofix" checked style="width: 14px; height: 14px; accent-color: var(--primary); cursor: pointer;">
+                                <div style="display: flex; flex-direction: column; gap: 0.1rem; cursor: pointer;" onclick="document.getElementById('enable-autofix').click()">
+                                    <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Autonomous Self-Healing</span>
+                                    <span style="font-size: 0.7rem; color: var(--text-muted);">Automatically diagnose and retry failed builds (max 2 retries)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <input type="checkbox" id="publish-registry" style="display: none;">
+
+
+                        <div class="wizard-footer">
+                            <button type="button" class="btn secondary-btn prev-btn" onclick="prevStep(2)">
+                                <i data-lucide="arrow-left"></i> Back
+                            </button>
+                            <button type="button" id="generate-btn" class="btn primary-btn glow-btn" onclick="generatePipeline()">
+                                <i data-lucide="cpu"></i> Generate Jenkinsfile
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Right Side: Outputs & Monitors -->
+            <section class="display-panel glass-card">
+                <!-- Navigation Tabs -->
+                <div class="tabs-header">
+                    <button class="tab-btn active" data-tab="pipeline-tab" onclick="switchTab('pipeline-tab')">
+                        <i data-lucide="file-code"></i> Jenkinsfile
+                    </button>
+                    <button class="tab-btn" data-tab="explanation-tab" onclick="switchTab('explanation-tab')">
+                        <i data-lucide="book-open"></i> Details & Guide
+                    </button>
+                    <button class="tab-btn" data-tab="docker-tab" onclick="switchTab('docker-tab')">
+                        <i data-lucide="container"></i> Docker Config
+                    </button>
+                    <button class="tab-btn" data-tab="env-tab" onclick="switchTab('env-tab')">
+                        <i data-lucide="file-key"></i> Env Editor
+                    </button>
+                    <button class="tab-btn" data-tab="monitor-tab" onclick="switchTab('monitor-tab')">
+                        <i data-lucide="activity"></i> Build Monitor
+                    </button>
+                    <button class="tab-btn" id="security-tab-btn" data-tab="security-tab" onclick="switchTab('security-tab')" style="position: relative;">
+                        <i data-lucide="shield-check"></i> Security Audit
+                        <span id="security-tab-badge" style="display:none; position:absolute; top:4px; right:4px; width:8px; height:8px; border-radius:50%; background:var(--danger);"></span>
+                    </button>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="tab-content-container">
+                    <!-- Pipeline Preview Tab -->
+                    <div class="tab-pane active" id="pipeline-tab">
+                        <div class="placeholder-content" id="pipeline-placeholder">
+                            <i data-lucide="file-code" class="large-icon"></i>
+                            <p>Configure and generate to view your custom Jenkinsfile pipeline here.</p>
+                        </div>
+                        <div class="results-layout" id="pipeline-results" style="display: none;">
+                            <div class="results-meta">
+                                <div class="meta-item">
+                                    <span class="meta-label">Job Type:</span>
+                                    <span id="res-job-type" class="meta-value badge">Pipeline</span>
+                                </div>
+                                <div class="action-row" style="display: flex; gap: 0.35rem; align-items: center;">
+                                    <button class="btn secondary-btn outline btn-sm" onclick="copyJenkinsfile()" title="Copy to clipboard">
+                                        <i data-lucide="copy"></i> Copy
+                                    </button>
+                                    <button class="btn secondary-btn outline btn-sm" onclick="downloadJenkinsfile()" title="Download Jenkinsfile">
+                                        <i data-lucide="download"></i> Download
+                                    </button>
+                                    <button id="direct-create-top-btn" class="btn primary-btn btn-sm" onclick="publishToJenkins()" title="Create or Update Jenkins job directly with this editor script" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; font-weight: 600; padding: 0.3rem 0.65rem; height: 32px; display: flex; align-items: center; gap: 0.3rem;">
+                                        <i data-lucide="upload-cloud" style="width: 13px; height: 13px;"></i> Create Pipeline
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="pipeline-editor-grid">
+                                <div class="editor-column">
+                                    <div class="editor-container">
+                                        <div class="editor-header">
+                                            <span class="editor-filename">Jenkinsfile (Declarative)</span>
+                                            <div class="editor-actions">
+                                                <span class="editable-badge"><i data-lucide="edit-3"></i> Editable</span>
+                                            </div>
+                                        </div>
+                                        <textarea id="jenkinsfile-editor" spellcheck="false" oninput="updateEditorHighlight()"></textarea>
+                                        <pre id="jenkinsfile-highlight-pre"><code class="language-groovy" id="jenkinsfile-code"></code></pre>
+                                    </div>
+                                </div>
+                                
+                                <div class="ai-chat-column">
+                                    <div class="chat-card">
+                                        <div class="chat-header">
+                                            <div class="chat-header-info">
+                                                <div class="chat-avatar"><i data-lucide="sparkles"></i></div>
+                                                <div>
+                                                    <span class="chat-title">AI Pipeline Refiner</span>
+                                                    <span class="chat-subtitle">Refine this pipeline script with chat</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="chat-messages" id="chat-messages">
+                                            <div class="chat-message ai">
+                                                <div class="message-bubble">
+                                                    I can help you customize this Jenkinsfile. Try asking:
+                                                    <ul class="chat-suggestions-list" style="margin-top: 0.5rem; padding-left: 1.25rem;">
+                                                        <li><a href="#" onclick="clickChatSuggestion('Add Slack notification stage on failure')">"Add Slack notification stage on failure"</a></li>
+                                                        <li><a href="#" onclick="clickChatSuggestion('Add a Docker build and push stage')">"Add a Docker build and push stage"</a></li>
+                                                        <li><a href="#" onclick="clickChatSuggestion('Change build agent to linux label')">"Change build agent to 'linux' label"</a></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="chat-input-area">
+                                            <textarea id="chat-input" placeholder="Type instructions to change script..." rows="1" onkeydown="handleChatKeydown(event)"></textarea>
+                                            <button id="chat-send-btn" class="btn primary-btn shadow-btn icon-btn" onclick="sendChatMessage()">
+                                                <i data-lucide="send"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="publish-section" style="margin-top: 1.25rem; border-top: 1px solid var(--border-light); padding-top: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+                                <div class="publish-info" style="flex: 1; min-width: 200px;">
+                                    <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">Create/update job directly from editor, or proceed to Docker configuration.</p>
+                                </div>
+                                <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+                                    <button type="button" id="direct-create-pipeline-btn" class="btn primary-btn glow-btn" onclick="publishToJenkins()" style="height: 38px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; font-weight: 600; padding: 0 1rem; display: flex; align-items: center; gap: 0.4rem;" title="Create/Update Jenkins job using exact editor script">
+                                        <i data-lucide="upload-cloud" style="width: 15px; height: 15px;"></i> Create / Update Pipeline Directly
+                                    </button>
+                                    <button type="button" id="next-to-docker-btn" class="btn secondary-btn outline" onclick="switchTab('docker-tab')" style="height: 38px; border: 1px solid var(--border-light); background: rgba(255,255,255,0.03); color: var(--text-main); font-weight: 500; padding: 0 0.85rem; display: flex; align-items: center; gap: 0.35rem;" title="Proceed to Docker configuration page">
+                                        Next (Docker Config) <i data-lucide="arrow-right" style="width: 14px; height: 14px;"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Explanations & Guides Tab -->
+                    <div class="tab-pane" id="explanation-tab">
+                        <div class="placeholder-content" id="explanation-placeholder">
+                            <i data-lucide="book-open" class="large-icon"></i>
+                            <p>Generate a pipeline to view details, explanations, and best practices.</p>
+                        </div>
+                        <div class="guide-layout" id="explanation-results" style="display: none;">
+                            <div class="guide-section">
+                                <h3>Job Type Selection Justification</h3>
+                                <p id="res-job-type-reason"></p>
+                            </div>
+                            
+                            <div class="guide-section">
+                                <h3>Build Workflow Explanation</h3>
+                                <p id="res-workflow-explanation"></p>
+                            </div>
+
+                            <div class="guide-section">
+                                <h3>Deployment Operations</h3>
+                                <p id="res-deployment-steps"></p>
+                            </div>
+
+                            <div class="guide-section">
+                                <h3>Best Practice Implementation</h3>
+                                <ul id="res-best-practices" class="checklist"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Docker Configurations Tab -->
+                    <div class="tab-pane" id="docker-tab">
+                        <div class="placeholder-content" id="docker-placeholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.75rem; padding: 2rem;">
+                            <i data-lucide="container" class="large-icon" style="color: var(--primary);"></i>
+                            <p style="font-weight: 500; font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.25rem;">AI Dockerization Setup</p>
+                            <p style="font-size: 0.75rem; color: var(--text-muted); max-width: 320px; line-height: 1.4;">Select which configurations you want to construct for this stack:</p>
+                            
+                            <div class="docker-select-options" style="display: flex; gap: 1.25rem; margin: 0.75rem 0; font-size: 0.75rem; color: var(--text-main); align-items: center; justify-content: center;">
+                                <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; user-select: none;">
+                                    <input type="checkbox" id="docker-opt-dockerfile" checked style="width: 14px; height: 14px; accent-color: var(--primary); cursor: pointer;">
+                                    <span>Dockerfile</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; user-select: none;">
+                                    <input type="checkbox" id="docker-opt-compose" style="width: 14px; height: 14px; accent-color: var(--primary); cursor: pointer;">
+                                    <span>docker-compose.yml</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; user-select: none;">
+                                    <input type="checkbox" id="docker-opt-ignore" checked style="width: 14px; height: 14px; accent-color: var(--primary); cursor: pointer;">
+                                    <span>.dockerignore</span>
+                                </label>
+                            </div>
+
+                            <div class="form-group" style="margin: 0.25rem 0 0.75rem 0; width: 100%; max-width: 240px; text-align: left; display: flex; flex-direction: column; gap: 0.35rem;">
+                                <label for="docker-expose-port" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">Expose Container Port</label>
+                                <div class="input-wrapper" style="height: 34px; background: rgba(0,0,0,0.15); border: 1px solid var(--border-light); border-radius: 6px; position: relative;">
+                                    <i data-lucide="plug" class="input-icon" style="width: 14px; height: 14px; left: 0.55rem; color: var(--primary); position: absolute; top: 50%; transform: translateY(-50%);"></i>
+                                    <input type="number" id="docker-expose-port" placeholder="e.g. 80" value="80" style="padding-left: 1.85rem; font-size: 0.75rem; height: 100%; width: 100%; background: transparent; border: none; color: #f3f4f6; outline: none;" onchange="syncExposePorts(this.value)">
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 0.75rem; margin-top: 0.75rem; align-items: center; justify-content: center; width: 100%;">
+                                <button type="button" class="btn primary-btn glow-btn" onclick="generateDockerConfig()" style="height: 38px;">
+                                    <i data-lucide="container"></i> Dockerize Project
+                                </button>
+                                <span style="font-size: 0.7rem; color: var(--text-muted); font-weight: 500;">or</span>
+                                <button type="button" id="publish-btn" class="btn secondary-btn outline" onclick="publishToJenkins()" style="height: 38px; border: 1px solid var(--border-light); background: rgba(255,255,255,0.02); color: var(--text-main); display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
+                                    <i data-lucide="upload-cloud" style="width: 14px; height: 14px; color: var(--success);"></i> Create Jenkins Job (No Docker)
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="results-layout" id="docker-results" style="display: none; flex-direction: column; gap: 1rem; width: 100%;">
+                            <div class="results-meta" style="flex-wrap: wrap; gap: 1rem; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid var(--border-light); padding-bottom: 0.75rem; width: 100%;">
+                                <div style="flex: 1; min-width: 250px;">
+                                    <h3 style="font-size: 0.95rem; margin-bottom: 0.25rem; font-weight: 600;">AI Docker Configurations</h3>
+                                    <p id="docker-summary" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.3;"></p>
+                                </div>
+                                <div class="action-row" style="display: flex; gap: 0.35rem; align-self: center;">
+                                    <button class="btn secondary-btn outline btn-sm" onclick="copyActiveDockerFile()" title="Copy active file content" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; height: 32px;">
+                                        <i data-lucide="copy"></i> Copy File
+                                    </button>
+                                    <button class="btn secondary-btn outline btn-sm" onclick="downloadActiveDockerFile()" title="Download active file" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; height: 32px;">
+                                        <i data-lucide="download"></i> Download File
+                                    </button>
+                                    <button id="save-docker-btn" class="btn primary-btn success-btn btn-sm" onclick="saveDockerFilesToWorkspace()" title="Write files and create Jenkins Job" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; height: 32px; display: flex; align-items: center; justify-content: center; gap: 0.25rem;">
+                                        <i data-lucide="upload-cloud" style="width: 14px; height: 14px;"></i> Create Jenkins Job
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div style="display: flex; gap: 0.75rem; align-items: center; background: rgba(255,255,255,0.02); border: 1px solid var(--border-light); border-radius: 8px; padding: 0.5rem 0.75rem; width: 100%; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; color: var(--text-muted);">
+                                    <i data-lucide="settings" style="width: 14px; height: 14px; color: var(--primary);"></i>
+                                    <span style="font-weight: 500;">Container Port:</span>
+                                </div>
+                                <input type="number" id="docker-expose-port-results" placeholder="80" value="80" style="width: 70px; font-size: 0.72rem; padding: 0.25rem 0.5rem; background: rgba(0,0,0,0.25); border: 1px solid var(--border-light); border-radius: 4px; color: #f3f4f6; outline: none; text-align: center; height: 28px;" onchange="syncExposePorts(this.value)">
+                                <button type="button" class="btn primary-btn btn-sm" onclick="generateDockerConfig()" style="font-size: 0.7rem; padding: 0.25rem 0.5rem; height: 28px; display: flex; align-items: center; justify-content: center; gap: 0.25rem; border-radius: 4px; background: var(--primary); color: white; border: none; cursor: pointer;">
+                                    <i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i> Apply & Regenerate
+                                </button>
+                            </div>
+
+                            <div style="display: flex; gap: 0.5rem; margin-top: 0.25rem;">
+                                <button class="btn btn-sm secondary-btn active-file-tab" id="tab-file-Dockerfile" onclick="switchActiveDockerFile('Dockerfile')" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; height: auto; border-radius: 4px;">Dockerfile</button>
+                                <button class="btn btn-sm secondary-btn" id="tab-file-docker-compose" onclick="switchActiveDockerFile('docker-compose.yml')" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; height: auto; border-radius: 4px;">docker-compose.yml</button>
+                                <button class="btn btn-sm secondary-btn" id="tab-file-dockerignore" onclick="switchActiveDockerFile('.dockerignore')" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; height: auto; border-radius: 4px;">.dockerignore</button>
+                            </div>
+
+                            <div class="pipeline-editor-grid" style="grid-template-columns: 1fr; width: 100%;">
+                                <div class="editor-column" style="width: 100%;">
+                                     <div class="editor-container" style="height: 380px; position: relative; background: rgba(10, 15, 30, 0.4); border: 1px solid var(--border-light); border-radius: 8px; width: 100%;">
+                                         <div class="editor-header" style="display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.02); border-bottom: 1px solid var(--border-light); padding: 0.5rem 0.75rem;">
+                                             <span class="editor-filename" id="docker-filename">Dockerfile</span>
+                                             <span style="font-size: 0.7rem; color: #34d399; font-weight: 500; display: flex; align-items: center; gap: 0.25rem;">
+                                                 <i data-lucide="edit-3" style="width: 12px; height: 12px;"></i> Editable File
+                                             </span>
+                                         </div>
+                                         <textarea id="docker-editor" spellcheck="false" oninput="handleDockerEditorInput()"></textarea>
+                                         <pre id="docker-highlight-pre" style="margin: 0; padding: 1rem; font-family: 'Fira Code', monospace; font-size: 0.8rem; overflow-x: auto; max-height: 380px; width: 100%;"><code id="docker-code" class="language-dockerfile"></code></pre>
+                                     </div></div>
+                                </div>
+                            </div>
+                            
+                            <div class="guide-section" style="padding: 1rem; background: rgba(255, 255, 255, 0.01); border: 1px solid var(--border-light); border-radius: 8px; width: 100%;">
+                                <h4 style="font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Suggested Git Commit</h4>
+                                <code id="docker-commit" style="font-family: monospace; font-size: 0.75rem; color: var(--primary);">chore(docker): add AI-generated Dockerfile and docker-compose setup</code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Env Editor Tab -->
+                    <div class="tab-pane" id="env-tab">
+                        <div class="placeholder-content" id="env-placeholder">
+                            <i data-lucide="file-key" class="large-icon"></i>
+                            <p>Generate or load a pipeline job first to edit its remote .env configuration.</p>
+                        </div>
+                        <div class="results-layout" id="env-results" style="display: none; flex-direction: column; gap: 1rem; width: 100%;">
+                            <div class="results-meta" style="flex-wrap: wrap; gap: 1rem; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid var(--border-light); padding-bottom: 0.75rem; width: 100%;">
+                                <div style="flex: 1; min-width: 250px;">
+                                    <h3 style="font-size: 0.95rem; margin-bottom: 0.25rem; font-weight: 600;">Remote .env Editor</h3>
+                                    <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.3;">
+                                        Edit environment configuration file directly on the remote server.
+                                        <br>Target: <code id="env-tab-filepath" style="color: var(--primary); font-family: monospace; font-size: 0.7rem;">/var/lib/jenkins/workspace/...</code>
+                                    </p>
+                                </div>
+                                <div class="action-row" style="display: flex; gap: 0.5rem; align-items: center; align-self: center;">
+                                    <label class="btn secondary-btn outline btn-sm" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; height: 32px; display: flex; align-items: center; gap: 0.25rem; cursor: pointer; border: 1px solid var(--border-light); margin: 0; background: rgba(255,255,255,0.02); color: var(--text-main);">
+                                        <i data-lucide="upload" style="width: 14px; height: 14px;"></i> Upload .env
+                                        <input type="file" id="env-file-upload-input" onchange="uploadEnvFile(event)" style="display: none;">
+                                    </label>
+                                    <button id="save-env-tab-btn" class="btn primary-btn success-btn btn-sm" onclick="saveEnvFromTab()" title="Save env to remote server" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; height: 32px; display: flex; align-items: center; gap: 0.25rem;">
+                                        <i data-lucide="save" style="width: 14px; height: 14px;"></i> Save Environment
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="pipeline-editor-grid" style="grid-template-columns: 1fr; width: 100%;">
+                                <div class="editor-column" style="width: 100%;">
+                                    <div class="editor-container" style="background: rgba(10, 15, 30, 0.4); border: 1px solid var(--border-light); border-radius: 8px; position: relative; width: 100%; height: 320px;">
+                                        <div class="editor-header" style="background: rgba(255, 255, 255, 0.02); border-bottom: 1px solid var(--border-light); padding: 0.5rem 0.75rem;">
+                                            <span class="editor-filename">.env Configurations</span>
+                                        </div>
+                                        <textarea id="env-tab-textarea" placeholder="KEY=VALUE&#10;PORT=8000" style="width: 100%; height: calc(100% - 30px); font-family: monospace; font-size: 0.8rem; background: transparent; border: none; color: #f3f4f6; padding: 0.75rem; resize: none; outline: none; line-height: 1.4;"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Build Monitor Tab -->
+                    <div class="tab-pane" id="monitor-tab">
+                        <div class="placeholder-content" id="monitor-placeholder">
+                            <i data-lucide="activity" class="large-icon"></i>
+                            <p>Publish a job to Jenkins and trigger a build to monitor it live.</p>
+                        </div>
+                        <div class="monitor-layout" id="monitor-results" style="display: none;">
+                            <!-- Build Controls & Info -->
+                            <div class="monitor-control-card">
+                                <div class="monitor-job-details">
+                                    <h3 id="monitor-job-name">ecommerce-frontend</h3>
+                                    <span id="monitor-build-badge" class="build-num-badge">Build #--</span>
+                                </div>
+                                <div class="monitor-actions" style="display: flex; gap: 0.5rem; align-items: center;">
+                                    <label class="fail-simulation-check" id="mock-fail-container" style="display: none; margin-right: 0.5rem;">
+                                        <input type="checkbox" id="fail-simulation">
+                                        <span>Simulate Failure</span>
+                                    </label>
+                                    <button id="env-editor-btn" class="btn secondary-btn outline" onclick="openEnvEditor()" title="Edit .env file on remote server" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.75rem; border: 1px solid var(--border-light); background: rgba(255,255,255,0.02); color: var(--text-main);">
+                                        <i data-lucide="file-key" style="width: 14px; height: 14px;"></i> Edit .env
+                                    </button>
+                                    <button id="ai-copilot-toggle-btn" class="btn secondary-btn outline" onclick="toggleAICopilotCard()" title="Toggle AI DevOps Assistant Chat" style="height: 38px; display: flex; align-items: center; justify-content: center; gap: 0.35rem; font-size: 0.75rem; border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1); color: #10b981; font-weight: 600;">
+                                        <i data-lucide="bot" style="width: 14px; height: 14px;"></i> AI Copilot Chat
+                                    </button>
+                                     <button id="abort-build-btn" class="btn shadow-btn" onclick="abortJenkinsBuild()" style="height: 38px; display: none; background: rgba(239, 68, 68, 0.9); color: white; border: none; font-weight: 600; padding: 0 0.85rem; border-radius: 6px; align-items: center; gap: 0.35rem;">
+                                         <i data-lucide="square" style="width: 13px; height: 13px; fill: white;"></i> Abort Build
+                                     </button>
+                                     <button id="trigger-build-btn" class="btn primary-btn shadow-btn" onclick="triggerJenkinsBuild()" style="height: 38px;">
+                                         <i data-lucide="play" style="width: 14px; height: 14px;"></i> Trigger Build
+                                     </button>
+                                </div>
+                            </div>
+
+                            <!-- Build Status Panel -->
+                            <div class="status-summary-row">
+                                <div class="status-card">
+                                    <span class="card-label">Current Status</span>
+                                    <div class="status-value-container">
+                                        <span id="build-status-text" class="status-val queued">Idle</span>
+                                    </div>
+                                </div>
+                                <div class="status-card">
+                                    <span class="card-label">Duration</span>
+                                    <span id="build-duration" class="status-val-text">--s</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Stage Visualizer Panel -->
+                            <div class="monitor-control-card" id="pipeline-visualizer-card" style="display: none; flex-direction: column; gap: 0.75rem; padding: 0.85rem 1.25rem; margin-top: 1rem; width: 100%;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-light); padding-bottom: 0.5rem; margin-bottom: 0.25rem;">
+                                    <h4 style="font-size: 0.8rem; font-weight: 600; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 0.35rem;">
+                                        <i data-lucide="git-branch" style="width: 14px; height: 14px; color: var(--primary);"></i> Pipeline Execution Track
+                                    </h4>
+                                    <span id="active-stage-label" style="font-size: 0.7rem; color: var(--text-muted); font-family: monospace;">Idle</span>
+                                </div>
+                                <div id="pipeline-stages-track" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; width: 100%; padding: 0.35rem 0; overflow-x: auto;">
+                                    <!-- Dynamic stage nodes will be rendered here -->
+                                </div>
+                            </div>
+
+                            <div class="monitor-details-grid">
+
+                                <!-- AI Diagnostic Report -->
+                                <div class="ai-diagnostic-card" id="ai-diagnostic-report" style="display: none;">
+                                    <div class="diagnostic-header">
+                                        <i data-lucide="shield-alert" class="alert-icon"></i>
+                                        <h4>AI Log Diagnostic Report</h4>
+                                    </div>
+                                    <div class="diagnostic-body">
+                                        <div class="diag-section">
+                                            <h5><i data-lucide="help-circle"></i> Root Cause</h5>
+                                            <p id="diag-reason"></p>
+                                        </div>
+                                        <div class="diag-section">
+                                            <h5><i data-lucide="server"></i> Failed Stage</h5>
+                                            <span id="diag-failed-stage" class="badge danger-badge">Test</span>
+                                        </div>
+                                        <div class="diag-section">
+                                            <h5><i data-lucide="code"></i> Error Output Snippet</h5>
+                                            <pre><code id="diag-snippet" class="language-bash"></code></pre>
+                                        </div>
+                                         <div class="diag-section">
+                                             <h5><i data-lucide="check-square"></i> Recommended Steps to Fix</h5>
+                                             <ul id="diag-suggestions" class="checklist"></ul>
+                                         </div>
+                                         <div class="diag-section" style="border-top: 1px dashed rgba(255, 255, 255, 0.08); padding-top: 1rem; margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-direction: column;">
+                                             <h5><i data-lucide="zap"></i> Automated Quick Fix</h5>
+                                             <button type="button" id="diag-auto-fix-btn" class="btn primary-btn" style="width: 100%; font-weight: 700; background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); border: none; color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem; height: 38px;" onclick="triggerAutomatedFix()">
+                                                 <i data-lucide="sparkles" style="width: 16px; height: 16px;"></i> Generate AI Auto-Fix
+                                             </button>
+                                         </div>
+                                        <div class="diag-section" id="diag-chat-container" style="border-top: 1px dashed rgba(255, 255, 255, 0.08); padding-top: 1rem; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                                            <h5><i data-lucide="sparkles"></i> Chat with AI About Failure</h5>
+                                            <p class="help-text" style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Ask questions about why this failed or request pipeline modifications:</p>
+                                            
+                                            <div class="diag-chat-box" style="border: 1px solid var(--border-light); border-radius: 6px; background: rgba(0,0,0,0.15); display: flex; flex-direction: column; height: 180px; overflow: hidden;">
+                                                <div class="diag-chat-messages" id="diag-chat-messages" style="flex: 1; padding: 0.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; scrollbar-width: thin;">
+                                                    <div class="chat-message ai">
+                                                        <div class="message-bubble" style="padding: 0.5rem 0.75rem; font-size: 0.75rem;">
+                                                            How can I help you fix this? Ask me to explain the error or type: "Remove DB migration step" to rewrite the pipeline.
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="diag-chat-input-area" style="padding: 0.5rem; border-top: 1px solid var(--border-light); display: flex; gap: 0.5rem; background: rgba(0,0,0,0.12); align-items: center;">
+                                                    <input type="text" id="diag-chat-input" placeholder="Ask AI a question or request script edits..." style="flex: 1; font-size: 0.75rem; padding: 0.4rem 0.75rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border-light); border-radius: 4px; color: #f3f4f6; outline: none;" onkeydown="handleDiagChatKeydown(event)">
+                                                    <button type="button" id="diag-chat-send-btn" class="btn primary-btn icon-btn" style="width: 32px; height: 32px; min-width: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px;" onclick="sendDiagChatMessage()">
+                                                        <i data-lucide="send" style="width: 12px; height: 12px;"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                             <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem; margin-bottom: 0.5rem;">
+                                                 <button id="deep-fix-btn" class="btn" style="background: linear-gradient(135deg, #8b5cf6, #6366f1); color: white; border: none; font-size: 0.75rem; font-weight: 700; padding: 0.35rem 0.75rem; border-radius: 6px; display: flex; align-items: center; gap: 0.35rem; cursor: pointer; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);" onclick="requestDeepAutoFix()" title="Proactively review and fix all potential downstream errors across the entire pipeline script in one pass">
+                                                     <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i> Deep Auto-Fix (Harden All Stages)
+                                                 </button>
+                                             </div>
+                                        </div>
+                                        <div class="diag-section" id="diag-fix-container" style="display: none; border-top: 1px dashed rgba(255, 23, 68, 0.2); padding-top: 1rem; margin-top: 0.5rem;">
+                                            <h5><i data-lucide="wrench"></i> Proposed AI Pipeline Fix</h5>
+                                            <p class="help-text" style="margin-bottom: 0.5rem;">The AI has rewritten the Jenkinsfile script to fix the identified issue:</p>
+                                            <div class="editor-container" style="min-height: 180px; height: 220px; position: relative;">
+                                                <textarea id="diag-fixed-editor" spellcheck="false" placeholder="AI-generated fix will appear here. You can manually edit before applying."></textarea>
+                                                <pre id="diag-fixed-highlight-pre" style="background: transparent !important;"><code class="language-groovy" id="diag-fixed-code"></code></pre>
+                                            </div>
+                                             <div style="display: flex; gap: 0.75rem; margin-top: 0.75rem;">
+                                                 <button id="apply-ai-fix-btn" class="btn primary-btn success-btn" style="flex: 2; font-weight: 700; height: 38px; display: flex; align-items: center; justify-content: center; gap: 0.35rem;" onclick="applyAIFix(true)">
+                                                     <i data-lucide="play" style="width: 14px; height: 14px;"></i> Apply & Run Build
+                                                 </button>
+                                                 <button id="dry-run-btn" class="btn secondary-btn" style="flex: 1.2; font-weight: 700; height: 38px; display: flex; align-items: center; justify-content: center; gap: 0.35rem; border: 1px solid var(--border-light); background: rgba(59, 130, 246, 0.15); color: #60a5fa;" onclick="dryRunJenkinsfile()">
+                                                     <i data-lucide="shield-check" style="width: 14px; height: 14px;"></i> Dry-Run (Lint)
+                                                 </button>
+                                             </div>
+                                             <div style="display: flex; justify-content: flex-start; margin-top: 0.5rem;">
+                                                 <button class="btn" style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.25rem 0.5rem; font-size: 0.7rem; font-weight: 600; border-radius: 4px; display: flex; align-items: center; gap: 0.25rem; cursor: pointer; outline: none;" onclick="applyAIFix(false)">
+                                                     <i data-lucide="edit-3" style="width: 10px; height: 10px;"></i> Apply Script Only (No Auto-Run)
+                                                 </button>
+                                             </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Live Terminal Logs -->
+                                <div class="terminal-container">
+                                    <div class="terminal-header">
+                                        <div class="terminal-dots">
+                                            <span class="dot red"></span>
+                                            <span class="dot yellow"></span>
+                                            <span class="dot green"></span>
+                                        </div>
+                                        <span class="terminal-title">Jenkins Console Output</span>
+                                        <div class="log-toggle-container" style="display: flex; align-items: center; gap: 0.35rem; margin-left: auto; margin-right: 0.75rem; font-size: 0.7rem; color: var(--text-muted);">
+                                            <label style="display: flex; align-items: center; gap: 0.25rem; cursor: pointer; user-select: none;">
+                                                <input type="checkbox" id="toggle-full-logs" onchange="handleLogToggleChange()" style="cursor: pointer; width: 12px; height: 12px; accent-color: var(--primary);">
+                                                <span>Show Full Logs</span>
+                                            </label>
+                                        </div>
+                                         <button id="retry-diagnosis-btn" class="terminal-clear" onclick="retryFailureDiagnosis()" title="Retry AI Diagnosis" style="display: none; color: var(--warning); margin-right: 0.5rem; border: 1px dashed rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.05); padding: 0.15rem 0.35rem; border-radius: 4px; align-items: center; justify-content: center; gap: 0.25rem;">
+                                             <i data-lucide="refresh-cw" style="width: 13px; height: 13px;"></i> <span style="font-size: 0.65rem; font-weight: 600;">Retry Diagnosis</span>
+                                         </button>
+                                         <button class="terminal-clear" onclick="clearConsole()" title="Clear Console">
+                                            <i data-lucide="trash-2"></i>
+                                        </button>
+                                    </div>
+                                    <div class="terminal-body" id="terminal-body">
+                                        <div class="terminal-line system-msg">Console ready. Trigger a build to view logs.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Audit Tab -->
+                    <div class="tab-pane" id="security-tab">
+                        <div class="placeholder-content" id="security-placeholder">
+                            <i data-lucide="shield" class="large-icon" style="color: #34d399;"></i>
+                            <p>No security scans have run yet. Enable DevSecOps scans in the wizard and trigger a build to see results here.</p>
+                        </div>
+                        <div id="security-results" style="display: none; padding: 1.25rem;">
+                            <!-- Header -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+                                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                                    <i data-lucide="shield-check" style="width: 20px; height: 20px; color: #34d399;"></i>
+                                    <h3 style="font-size: 1rem; font-weight: 700; color: #34d399; margin: 0;">DevSecOps Security Audit Report</h3>
+                                </div>
+                                <span id="audit-global-badge" class="badge success-badge" style="font-size: 0.75rem; padding: 0.25rem 0.75rem;">Scanning...</span>
+                            </div>
+
+                            <!-- Scanner Tabs -->
+                            <div class="sec-tabs-header" style="display: flex; gap: 0.4rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.6rem; margin-bottom: 1rem;">
+                                <button type="button" class="btn btn-sm sec-tab-btn active-file-tab primary-btn" id="sec-tab-btn-trivy" onclick="switchSecTab('trivy')" style="font-size: 0.78rem; padding: 0.3rem 0.75rem; height: 30px;"><i data-lucide="container" style="width:13px;height:13px;"></i> Container (Trivy)</button>
+                                <button type="button" class="btn btn-sm sec-tab-btn secondary-btn" id="sec-tab-btn-sast" onclick="switchSecTab('sast')" style="font-size: 0.78rem; padding: 0.3rem 0.75rem; height: 30px;"><i data-lucide="code-2" style="width:13px;height:13px;"></i> Code / Secrets (SAST)</button>
+                                <button type="button" class="btn btn-sm sec-tab-btn secondary-btn" id="sec-tab-btn-dast" onclick="switchSecTab('dast')" style="font-size: 0.78rem; padding: 0.3rem 0.75rem; height: 30px;"><i data-lucide="globe" style="width:13px;height:13px;"></i> Dynamic Web (DAST)</button>
+                            </div>
+
+                            <!-- Trivy Tab -->
+                            <div class="sec-tab-content" id="sec-tab-content-trivy" style="display: block;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+                                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Trivy Container Scan</span>
+                                    <span id="sec-badge-trivy" class="badge secondary-badge">Not Run</span>
+                                </div>
+                                <div id="trivy-table-section" style="display: none; margin-bottom: 1rem;">
+                                    <h5 style="font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-main); display: flex; align-items: center; gap: 0.35rem;"><i data-lucide="alert-triangle" style="color: var(--warning); width: 14px; height: 14px;"></i> Vulnerabilities Found</h5>
+                                    <table style="width: 100%; border-collapse: collapse; font-size: 0.75rem; text-align: left; background: rgba(0,0,0,0.2); border-radius: 6px; overflow: hidden;">
+                                        <thead>
+                                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.08); color: var(--text-muted); background: rgba(255,255,255,0.03);">
+                                                <th style="padding: 0.4rem 0.75rem;">Severity</th>
+                                                <th style="padding: 0.4rem 0.75rem;">Count</th>
+                                            </tr>
+                                        </thead>
+                                    </table>
+                                </div>
+                                 <div>
+                                     <h5 style="font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-main); display: flex; align-items: center; gap: 0.35rem;"><i data-lucide="terminal" style="color: var(--primary); width: 14px; height: 14px;"></i> Raw Scanner Output</h5>
+                                     <pre style="background: rgba(0,0,0,0.35) !important; max-height: 280px; overflow: auto; font-size: 0.7rem; border: 1px solid var(--border-light); border-radius: 6px; padding: 0.6rem; max-width: 100%; white-space: pre-wrap; word-break: break-all;"><code id="sec-raw-trivy" class="language-text">No Trivy log entries detected yet.</code></pre>
+                                 </div>
+                            </div>
+
+                            <!-- SAST Tab -->
+                            <div class="sec-tab-content" id="sec-tab-content-sast" style="display: none;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+                                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">SAST &amp; Secrets Scan</span>
+                                    <span id="sec-badge-sast" class="badge secondary-badge">Not Run</span>
+                                </div>
+                                <div id="sast-table-section" style="display: none; margin-bottom: 1rem;">
+                                    <h5 style="font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-main); display: flex; align-items: center; gap: 0.35rem;"><i data-lucide="shield-alert" style="color: var(--warning); width: 14px; height: 14px;"></i> Findings</h5>
+                                    <table style="width: 100%; border-collapse: collapse; font-size: 0.75rem; text-align: left; background: rgba(0,0,0,0.2); border-radius: 6px; overflow: hidden;">
+                                        <thead>
+                                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.08); color: var(--text-muted); background: rgba(255,255,255,0.03);">
+                                                <th style="padding: 0.4rem 0.75rem;">Audit Result</th>
+                                                <th style="padding: 0.4rem 0.75rem;">Findings</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="sast-vulnerabilities-body"></tbody>
+                                    </table>
+                                </div>
+                                <div>
+                                    <h5 style="font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-main); display: flex; align-items: center; gap: 0.35rem;"><i data-lucide="terminal" style="color: var(--primary); width: 14px; height: 14px;"></i> Raw Scanner Output</h5>
+                                    <pre style="background: rgba(0,0,0,0.35) !important; max-height: 280px; overflow: auto; font-size: 0.7rem; border: 1px solid var(--border-light); border-radius: 6px; padding: 0.6rem; max-width: 100%; white-space: pre-wrap; word-break: break-all;"><code id="sec-raw-sast" class="language-text">No SAST log entries detected yet.</code></pre>
+                                </div>
+                            </div>
+
+                            <!-- DAST Tab -->
+                            <div class="sec-tab-content" id="sec-tab-content-dast" style="display: none;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+                                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Dynamic Web Scan</span>
+                                    <span id="sec-badge-dast" class="badge secondary-badge">Not Run</span>
+                                </div>
+                                <div id="dast-table-section" style="display: none; margin-bottom: 1rem;">
+                                    <h5 style="font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-main); display: flex; align-items: center; gap: 0.35rem;"><i data-lucide="globe" style="color: var(--warning); width: 14px; height: 14px;"></i> Web Audit Results</h5>
+                                    <table style="width: 100%; border-collapse: collapse; font-size: 0.75rem; text-align: left; background: rgba(0,0,0,0.2); border-radius: 6px; overflow: hidden;">
+                                        <thead>
+                                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.08); color: var(--text-muted); background: rgba(255,255,255,0.03);">
+                                                <th style="padding: 0.4rem 0.75rem;">Parameter</th>
+                                                <th style="padding: 0.4rem 0.75rem;">Result</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="dast-vulnerabilities-body"></tbody>
+                                    </table>
+                                </div>
+                                <div>
+                                    <h5 style="font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-main); display: flex; align-items: center; gap: 0.35rem;"><i data-lucide="terminal" style="color: var(--primary); width: 14px; height: 14px;"></i> Raw Scanner Output</h5>
+                                    <pre style="background: rgba(0,0,0,0.35) !important; max-height: 280px; overflow: auto; font-size: 0.7rem; border: 1px solid var(--border-light); border-radius: 6px; padding: 0.6rem; max-width: 100%; white-space: pre-wrap; word-break: break-all;"><code id="sec-raw-dast" class="language-text">No DAST log entries detected yet.</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Settings Overlay Modal -->
+        <div class="modal-overlay" id="settings-modal">
+            <div class="modal-card glass-card">
+                <div class="modal-header">
+                    <h3><i data-lucide="settings"></i> Configurations</h3>
+                    <button class="icon-btn close-btn" onclick="toggleSettingsModal(false)">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <form id="settings-form" onsubmit="saveSettings(event)">
+                    <div class="form-group">
+                        <label for="settings-gemini-key">Gemini API Key</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="key" class="input-icon"></i>
+                            <input type="password" id="settings-gemini-key" placeholder="Enter Gemini API Key (leaves unchanged if placeholder is active)">
+                        </div>
+                        <span class="help-text">Required for generating Jenkinsfiles and analyzing failure logs.</span>
+                    </div>
+
+                    <div class="settings-divider">
+                        <span>Jenkins Server Integration</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="settings-jenkins-url">Jenkins URL</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="link" class="input-icon"></i>
+                            <input type="url" id="settings-jenkins-url" placeholder="http://localhost:8080">
+                        </div>
+                        <span class="help-text">Leave blank to use internal simulation (Mock Mode).</span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="settings-jenkins-user">Username</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="user" class="input-icon"></i>
+                                <input type="text" id="settings-jenkins-user" placeholder="admin">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="settings-jenkins-token">API Token / Password</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="lock" class="input-icon"></i>
+                                <input type="password" id="settings-jenkins-token" placeholder="Enter token/password">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn secondary-btn" onclick="toggleSettingsModal(false)">Cancel</button>
+                        <button type="submit" class="btn primary-btn shadow-btn">Save Configurations</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Env Editor Modal -->
+        <div class="modal-overlay" id="env-modal" style="display: none;">
+            <div class="modal-card glass-card" style="max-width: 600px; width: 90%;">
+                <div class="modal-header">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <i data-lucide="file-key" class="header-icon" style="color: var(--primary);"></i>
+                        <h3>Remote .env File Editor</h3>
+                    </div>
+                    <button class="icon-btn close-btn" onclick="closeEnvEditor()">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem; padding-top: 1rem;">
+                    <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.3;">
+                        Edit the environment configuration file directly on the remote server. 
+                        <br>Target path: <code id="env-file-path-display" style="color: var(--primary); font-family: monospace; font-size: 0.7rem;">/var/lib/jenkins/workspace/...</code>
+                    </p>
+                    <div class="form-group">
+                        <textarea id="env-content-textarea" placeholder="KEY=VALUE&#10;PORT=8000" style="width: 100%; height: 250px; font-family: monospace; font-size: 0.8rem; background: rgba(0,0,0,0.2); border: 1px solid var(--border-light); border-radius: 6px; color: #f3f4f6; padding: 0.75rem; resize: vertical; outline: none; line-height: 1.4;"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer" style="margin-top: 1rem; display: flex; justify-content: flex-end; gap: 0.5rem; align-items: center;">
+                    <label class="btn secondary-btn outline" style="font-size: 0.75rem; height: 38px; display: flex; align-items: center; gap: 0.25rem; cursor: pointer; border: 1px solid var(--border-light); margin: 0; padding: 0 0.85rem; border-radius: 6px; background: rgba(255,255,255,0.02); color: var(--text-main);">
+                        <i data-lucide="upload" style="width: 14px; height: 14px;"></i> Upload .env
+                        <input type="file" id="modal-env-file-upload-input" onchange="uploadEnvFileModal(event)" style="display: none;">
+                    </label>
+                    <button type="button" class="btn secondary-btn" onclick="closeEnvEditor()">Cancel</button>
+                    <button type="button" id="save-env-btn" class="btn primary-btn success-btn" onclick="saveEnvFile()">
+                        <i data-lucide="save"></i> Save Environment File
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Global Toast Alert -->
+        <div id="toast" class="toast-alert">
+            <div id="toast-message-wrapper" style="max-height: 30vh; overflow-y: auto; padding-right: 1.5rem; word-break: break-all;">
+                <span id="toast-message">Configuration saved</span>
+            </div>
+            <button id="toast-close" class="toast-close-btn" onclick="document.getElementById('toast').classList.remove('show')">&times;</button>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

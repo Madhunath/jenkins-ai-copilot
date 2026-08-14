@@ -1,0 +1,7 @@
+vendor
+.git
+*.log
+node_modules
+public/hot
+public/storage
+storage/logs
